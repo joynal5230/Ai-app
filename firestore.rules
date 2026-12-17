@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlatform(platform) {
+      return platform in ['YOUTUBE_SHORTS', 'TIKTOK', 'INSTAGRAM_REELS', 'LINKEDIN', 'X_THREAD'];
+    }
+
+    function isValidTone(tone) {
+      return tone in ['ENERGETIC', 'EDUCATIONAL', 'STORYTELLING', 'CONTRARIAN', 'MINIMAL'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['IDEA', 'SCRIPTING', 'READY', 'PUBLISHED'];
+    }
+
+    function isValidCreatorProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 300 &&
+             isValidPlatform(data.platform) &&
+             isValidTone(data.tone) &&
+             isValidStatus(data.status) &&
+             data.hook is string && data.hook.size() <= 400 &&
+             data.script is string && data.script.size() <= 8000 &&
+             data.caption is string && data.caption.size() <= 2200 &&
+             data.hashtags is list && data.hashtags.size() <= 15 &&
+             (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+             data.cta is string && data.cta.size() <= 300 &&
+             data.thumbnailFeedback is string && data.thumbnailFeedback.size() <= 4000 &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBrandVoice(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.niche is string && data.niche.size() >= 1 && data.niche.size() <= 120 &&
+             data.audience is string && data.audience.size() <= 200 &&
+             data.voiceStyle is string && data.voiceStyle.size() <= 300 &&
+             isValidPlatform(data.defaultPlatform) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'topic', 'platform', 'tone', 'status',
+                         'hook', 'script', 'caption', 'hashtags', 'cta',
+                         'thumbnailFeedback', 'pinned', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'topic', 'platform', 'tone', 'status',
+                         'hook', 'script', 'caption', 'hashtags', 'cta',
+                         'thumbnailFeedback', 'pinned', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCreatorProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidCreatorProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'topic', 'platform', 'tone', 'status',
+                           'hook', 'script', 'caption', 'hashtags', 'cta',
+                           'thumbnailFeedback', 'pinned', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'pinned', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/brandVoice/{profileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(profileId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'niche', 'audience', 'voiceStyle',
+                         'defaultPlatform', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'niche', 'audience', 'voiceStyle',
+                         'defaultPlatform', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBrandVoice(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       isValidBrandVoice(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'niche', 'audience', 'voiceStyle', 'defaultPlatform', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+  }
+}

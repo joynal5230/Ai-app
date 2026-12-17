@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "CreatorProject": {
+      "title": "CreatorProject",
+      "description": "A content creator project containing generated hooks, script, caption, hashtags, CTA, and optional thumbnail critique.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching Firebase Auth uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short project title (1-120 chars)."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Core topic or prompt brief (1-300 chars)."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["YOUTUBE_SHORTS", "TIKTOK", "INSTAGRAM_REELS", "LINKEDIN", "X_THREAD"],
+          "description": "Target distribution platform."
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["ENERGETIC", "EDUCATIONAL", "STORYTELLING", "CONTRARIAN", "MINIMAL"],
+          "description": "Creator delivery tone."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["IDEA", "SCRIPTING", "READY", "PUBLISHED"],
+          "description": "Workflow production stage."
+        },
+        "hook": {
+          "type": "string",
+          "description": "Opening 3-second hook."
+        },
+        "script": {
+          "type": "string",
+          "description": "Full creator script or thread body."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Post caption copy."
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Bounded list of up to 15 hashtags."
+        },
+        "cta": {
+          "type": "string",
+          "description": "Call to action."
+        },
+        "thumbnailFeedback": {
+          "type": "string",
+          "description": "AI multimodal critique of a thumbnail or frame."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the project is pinned to the top of the vault."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "topic",
+        "platform",
+        "tone",
+        "status",
+        "hook",
+        "script",
+        "caption",
+        "hashtags",
+        "cta",
+        "thumbnailFeedback",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrandVoiceProfile": {
+      "title": "BrandVoiceProfile",
+      "description": "Creator niche, target audience, and signature voice settings for personalized AI generation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching Firebase Auth uid."
+        },
+        "niche": {
+          "type": "string",
+          "description": "Creator niche or industry (1-120 chars)."
+        },
+        "audience": {
+          "type": "string",
+          "description": "Target audience description (0-200 chars)."
+        },
+        "voiceStyle": {
+          "type": "string",
+          "description": "Preferred speaking and writing style (0-300 chars)."
+        },
+        "defaultPlatform": {
+          "type": "string",
+          "enum": ["YOUTUBE_SHORTS", "TIKTOK", "INSTAGRAM_REELS", "LINKEDIN", "X_THREAD"],
+          "description": "Default target platform."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "niche",
+        "audience",
+        "voiceStyle",
+        "defaultPlatform",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CreatorProject" },
+      "description": "User-owned creator projects and AI-generated content drafts."
+    },
+    "/users/{userId}/brandVoice/{profileId}": {
+      "schema": { "$ref": "#/entities/BrandVoiceProfile" },
+      "description": "User-owned creator brand voice configuration."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CreatorMate AI",
+  "description": "AI-powered studio for content creators to generate viral video hooks, scripts, captions, thumbnail critiques, and manage saved content projects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
